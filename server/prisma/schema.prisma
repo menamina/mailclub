@@ -4,10 +4,203 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
+
+model User {
+  id                      Int                @id @default(autoincrement())
+  name                    String
+  username                String             @unique
+  email                   String             @unique
+
+  role                    Role               @default(user)
+  status                  Status             @default(f)
+  banned                  Banned             @default(f)
+
+  profile                 Profile?
+
+  followers               FollowRelation[]   @relation("userFollowers")
+  following               FollowRelation[]   @relation("userFollowing")
+
+  sentMsgs                Msgs[]             @relation("sentMsgs")
+  receivedMsgs            Msgs[]             @relation("receivedMsgs")
+
+  posts                   Posts[]
+  postLikes               PostLikes[]
+  comments                Comments[]
+  commentLikes            CommentLikes[]
+
+  hosting                 Meetups[]
+
+  forms                   Forms[]
+}
+
+model Profile {
+  id                      Int                @id @default(autoincrement())
+  userID                  Int                @unique
+  pfp                     String?
+  bio                     String?
+  color                   String             @default("white")
+
+
+
+
+  user                    User               @relation(fields: [userID], references: [id], onDelete: Cascade)
+}
+
+enum Role {
+  user
+  admin
+  superuser
+}
+
+enum Status {
+  t
+  f
+}
+
+enum Banned {
+  t
+  f
+}
+
+model Posts {
+  id                      Int                @id @default(autoincrement())
+  madeBy                  Int
+  title                   String
+  body                    String?
+  img                     String[]           @default([])
+  timestamp               DateTime           @default(now())
+
+
+  likes                   PostLikes[]
+  comments                Comments[]
+  author                  User               @relation(fields: [madeBy], references: [id], onDelete: Cascade)
+
+  @@index([madeBy])
+}
+
+model PostLikes {
+  id                      Int                @id @default(autoincrement())
+  idOfPost                Int
+  userWhoLiked            Int
+  dateLiked               DateTime           @default(now())
+
+
+
+  post                    Posts              @relation(fields: [idOfPost], references: [id], onDelete: Cascade)
+  liker                   User               @relation(fields: [userWhoLiked], references: [id], onDelete: Cascade)
+
+  @@unique([idOfPost, userWhoLiked])
+  @@index([userWhoLiked])
+}
+
+model Comments {
+  id                      Int                @id @default(autoincrement())
+
+  idOfPost                Int
+  userWhoCommented        Int
+  body                    String
+  timestamp               DateTime           @default(now())
+
+
+
+
+  likes                   CommentLikes[]
+  post                    Posts              @relation(fields: [idOfPost], references: [id], onDelete: Cascade)
+  commenter               User               @relation(fields: [userWhoCommented], references: [id], onDelete: Cascade)
+
+  @@index([idOfPost])
+}
+
+model CommentLikes {
+  id                      Int                @id @default(autoincrement())
+  idOfComment             Int
+  userWhoLiked            Int
+  dateLiked               DateTime           @default(now())
+
+
+
+
+  comment                 Comments           @relation(fields: [idOfComment], references: [id], onDelete: Cascade)
+  liker                   User               @relation(fields: [userWhoLiked], references: [id], onDelete: Cascade)
+
+  @@unique([idOfComment, userWhoLiked])
+  @@index([userWhoLiked])
+}
+
+model FollowRelation {
+  id                      Int                @id @default(autoincrement())
+  follower                Int
+  following               Int
+
+
+
+
+  followerAcc             User               @relation("userFollowing", fields: [follower], references: [id], onDelete: Cascade)
+  followingAcc            User               @relation("userFollowers", fields: [following], references: [id], onDelete: Cascade)
+
+  @@unique([follower, following])
+  @@index([follower])
+  @@index([following])
+}
+
+model Msgs {
+  id                      Int                @id @default(autoincrement())
+  from                    Int
+  to                      Int
+  msg                     String
+  time                    DateTime           @default(now())
+
+
+
+
+  sender                  User               @relation("sentMsgs", fields: [from], references: [id], onDelete: Cascade)
+  receiver                User               @relation("receivedMsgs", fields: [to], references: [id], onDelete: Cascade)
+
+  @@index([from, to, time])
+  @@index([to, time])
+}
+
+model Meetups {
+  id                      Int                @id @default(autoincrement())
+
+  description             String
+  hostedBy                Int
+  city                    String
+  date                    DateTime
+  time                    String
+
+
+
+
+  forms                   Forms[]
+  host                    User               @relation(fields: [hostedBy], references: [id], onDelete: Cascade)
+
+  @@index([hostedBy])
+}
+
+model Forms {
+  id                      Int                @id @default(autoincrement())
+  meetupID                Int
+  
+  userID                  Int
+
+  fName                   String
+  lName                   String
+  email                   String
+
+
+
+
+  user                    User               @relation(fields: [userID], references: [id], onDelete: Cascade)
+  meetup                  Meetups            @relation(fields: [meetupID], references: [id], onDelete: Cascade)
+
+  @@unique([meetupID, userID])
+  @@index([userID])
+}
+
