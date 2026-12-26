@@ -7,7 +7,7 @@ import { Server } from "socket.io";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
-import routes from "./router/routes.js";
+// import routes from "./router/routes.js";
 import passport from "passport";
 
 const port = process.env.PORT;
@@ -15,6 +15,7 @@ const port = process.env.PORT;
 // --------- * -------- \\
 
 const xprsServer = express();
+const httpServer = http.createServer(xprsServer);
 
 // --------- cors needs to be used with express plainly ---------- \\
 xprsServer.use(
@@ -25,8 +26,6 @@ xprsServer.use(
 );
 
 // --------- * SOCKET.IO * ---------- \\
-
-const httpServer = http.createServer(xprsServer);
 const io = new Server(httpServer, {
   cors: {
     origin: ["http://localhost:5173", "http://localhost:5174"],
@@ -37,10 +36,15 @@ const io = new Server(httpServer, {
 xprsServer.use(passport.initialize());
 xprsServer.use(express.json());
 xprsServer.use(cookieParser());
-xprsServer.use("/", routes);
+// xprsServer.use("/", routes);
 
 io.on("connection", (socket) => {
   console.log("socket connected", socket.id);
+
+  socket.on("sendmsg", (data) => {
+    console.log(data);
+    socket.broadcast.emit("receivemsg", data);
+  });
 });
 
 httpServer.listen(port, (error) => {
